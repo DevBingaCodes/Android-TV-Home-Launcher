@@ -1,13 +1,19 @@
 <resources>
     <string name="app_name">Binga TV</string>
     <string name="binga_tv">BINGA TV</string>
-    <string name="friday_november_13">Friday, November 13</string>
-    <string name="good_evening">good evening</string>
-    <string name="ready_for_something_good">ready for something good?</string>
-    <string name="_19_04">19:04</string>
     <string name="wi_fi_status">Wi-Fi status</string>
     <string name="open_settings">Open Settings</string>
-    <string name="Ready_for_something_good" />
-    <string name="continue_watching">Continue Watching</string>
     <string name="favorites">Favorites</string>
+    <string name="wallpaper">Wallpaper</string>
+    <string name="weather_icon">Weather Icon</string>
+    <string name="default_temperature">24°C</string>
+    <string name="default_weather_condition">Partly Cloudy</string>
+    <string name="default_weather_location">Local Weather</string>
+    <string name="default_weather_details">H: 26°  L: 18°  •  52% Humidity</string>
+    <string name="default_calendar_month">OCTOBER 2023</string>
+    <string name="day_s">S</string>
+    <string name="day_m">M</string>
+    <string name="day_t">T</string>
+    <string name="day_w">W</string>
+    <string name="day_f">F</string>
 </resources>

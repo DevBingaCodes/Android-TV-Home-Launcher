@@ -1,8 +1,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Base application theme with Google Sans font family. -->
     <style name="Base.Theme.BingaTV" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="android:fontFamily">google-sans</item>
+        <item name="fontFamily">google-sans</item>
     </style>
 
     <style name="Theme.BingaTV" parent="Base.Theme.BingaTV" />

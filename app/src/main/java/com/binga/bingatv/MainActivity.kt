@@ -1,106 +1,85 @@
 package com.binga.bingatv
 
-import android.Manifest
-import java.util.Calendar
-import android.os.Bundle
-import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-
-import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
-import android.net.Network
-import android.net.ConnectivityManager.NetworkCallback
-import android.provider.Settings
-import android.widget.ImageButton
-import android.widget.ImageView
-
-import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.graphics.Color
+import android.graphics.Typeface
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.GridLayout
-import android.view.KeyEvent
+import android.widget.HorizontalScrollView
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
-
-import android.graphics.Color
-import android.location.Location
-import android.location.LocationManager
-import android.os.CancellationSignal
-import android.os.Build
-import android.provider.ContactsContract.CommonDataKinds.Website.URL
-import android.util.Log
-import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
-import androidx.core.content.ContextCompat
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.util.concurrent.TimeUnit
-import kotlin.math.roundToInt
-
-
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isNotEmpty
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
+
+    private lateinit var settingsButton: ImageButton
+    private lateinit var wifiIcon: ImageView
+    private lateinit var mainDockContainer: LinearLayout
+    private lateinit var svMainDock: HorizontalScrollView
+    private lateinit var llMainDock: LinearLayout
+    private lateinit var ivWeatherIcon: ImageView
+    private lateinit var tvTemperature: TextView
+    private lateinit var tvWeatherCondition: TextView
+    private lateinit var tvWeatherLocation: TextView
+    private lateinit var tvWeatherDetails: TextView
+    private lateinit var tvCalendarMonth: TextView
+    private lateinit var gridCalendarDays: GridLayout
+
+    private lateinit var weatherFetcher: WeatherFetcher
+    private var discoveredApps: List<ResolveInfo> = emptyList()
+    private var lastFocusedDockIndex = 0
+
+    private val favouriteKeywords = listOf(
+        "youtube",
+        "netflix",
+        "spotify",
+        "streamflix",
+        "youcine",
+        "playfy"
+    )
+
     @RequiresApi(Build.VERSION_CODES.N)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
-        val homeTab = findViewById<TextView>(R.id.tabHome)
-        val appsTab = findViewById<TextView>(R.id.tabApps)
+        weatherFetcher = WeatherFetcher(this)
 
-        homeTab.setOnClickListener {
-            showApps(true)
-            homeTab.requestFocus()
-        }
-
-        appsTab.setOnClickListener {
-            showApps(false)
-            appsTab.requestFocus()
-        }
-
-        discoverApps()
-        showApps(true)
-
-        homeTab.setOnKeyListener { _, keyCode, event ->
-            if (event.action != KeyEvent.ACTION_DOWN) {
-                return@setOnKeyListener false
-            }
-
-            when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_RIGHT -> appsTab.requestFocus()
-                KeyEvent.KEYCODE_DPAD_DOWN ->
-                    findViewById<GridLayout>(R.id.appGrid)
-                        .getChildAt(0)?.requestFocus() ?: false
-                else -> false
-            }
-        }
-
-        appsTab.setOnKeyListener { _, keyCode, event ->
-            if (event.action != KeyEvent.ACTION_DOWN) {
-                return@setOnKeyListener false
-            }
-
-            when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> homeTab.requestFocus()
-                KeyEvent.KEYCODE_DPAD_DOWN ->
-                    findViewById<GridLayout>(R.id.appGrid)
-                        .getChildAt(0)?.requestFocus() ?: false
-                else -> false
-            }
-        }
-
-        updateWifiStatus()
-
-        findViewById<ImageButton>(R.id.settingsButton).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_SETTINGS))
-        }
+        settingsButton = findViewById(R.id.settingsButton)
+        wifiIcon = findViewById(R.id.wifiIcon)
+        mainDockContainer = findViewById(R.id.mainDockContainer)
+        svMainDock = findViewById(R.id.svMainDock)
+        llMainDock = findViewById(R.id.llMainDock)
+        ivWeatherIcon = findViewById(R.id.ivWeatherIcon)
+        tvTemperature = findViewById(R.id.tvTemperature)
+        tvWeatherCondition = findViewById(R.id.tvWeatherCondition)
+        tvWeatherLocation = findViewById(R.id.tvWeatherLocation)
+        tvWeatherDetails = findViewById(R.id.tvWeatherDetails)
+        tvCalendarMonth = findViewById(R.id.tvCalendarMonth)
+        gridCalendarDays = findViewById(R.id.gridCalendarDays)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -108,370 +87,241 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        val weatherContainer =
-            findViewById<LinearLayout>(R.id.weatherContainer)
+        setupSettingsButton()
+        updateWifiStatus()
+        updateWeatherInfo(force = true)
+        setupCalendarWidget()
+        setupBackNavigation()
 
-        weatherContainer.setOnClickListener {
-            requestWeatherPermission()
+        discoverApps()
+        populateMainDock()
+
+        // Ensure the first application tile is focused when the launcher opens.
+        llMainDock.post {
+            if (llMainDock.isNotEmpty()) {
+                llMainDock.getChildAt(0).requestFocus()
+            } else {
+                settingsButton.requestFocus()
+            }
         }
-
     }
 
     override fun onResume() {
         super.onResume()
-
-        val permissionGranted =
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-
-        if (
-            permissionGranted &&
-            System.currentTimeMillis() - lastWeatherAttempt >
-            TimeUnit.MINUTES.toMillis(30)
-        ) {
-            getDeviceLocation()
-        }
-    }
-
-    private var lastWeatherAttempt = 0L
-
-    private val weatherPermissionLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { granted ->
-
-            if (granted) {
-                getDeviceLocation()
-            } else {
-                updateWeatherUI("--", "☁", "Location permission denied")
-            }
-        }
-
-    private fun requestWeatherPermission() {
-
-        val permission = Manifest.permission.ACCESS_COARSE_LOCATION
-
-        if (
-            ContextCompat.checkSelfPermission(
-                this,
-                permission
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            getDeviceLocation()
-        } else {
-            weatherPermissionLauncher.launch(permission)
-        }
-    }
-
-    private fun getDeviceLocation() {
-
-        if (
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
-        val locationManager =
-            getSystemService(LOCATION_SERVICE) as LocationManager
-
-        val provider = listOf(
-            LocationManager.NETWORK_PROVIDER,
-            LocationManager.GPS_PROVIDER
-        ).firstOrNull { provider ->
-            try {
-                locationManager.isProviderEnabled(provider)
-            } catch (e: Exception) {
-                false
-            }
-        }
-
-        if (provider == null) {
-            updateWeatherUI("--", "☁", "Location services off")
-            return
-        }
-
-        try {
-
-            val cachedLocation = locationManager
-                .getLastKnownLocation(provider)
-
-            val locationIsFresh = cachedLocation != null &&
-                    System.currentTimeMillis() - cachedLocation.time <
-                    TimeUnit.MINUTES.toMillis(30)
-
-            if (locationIsFresh) {
-                fetchWeather(
-                    cachedLocation!!.latitude,
-                    cachedLocation.longitude
-                )
-                return
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-
-                locationManager.getCurrentLocation(
-                    provider,
-                    CancellationSignal(),
-                    mainExecutor
-                ) { location ->
-
-                    if (location != null) {
-                        fetchWeather(
-                            location.latitude,
-                            location.longitude
-                        )
-                    } else {
-                        updateWeatherUI(
-                            "--",
-                            "☁",
-                            "Location unavailable"
-                        )
-                    }
-                }
-
-            } else {
-                updateWeatherUI("--", "☁", "Location unavailable")
-            }
-
-        } catch (e: SecurityException) {
-            Log.e("BingaTV", "Location permission error", e)
-        }
-    }
-
-    private fun fetchWeather(
-        latitude: Double,
-        longitude: Double
-    ) {
-
-        Thread {
-
-            var connection: HttpURLConnection? = null
-
-            try {
-
-                val apiUrl =
-                    "https://api.open-meteo.com/v1/forecast" +
-                            "?latitude=$latitude" +
-                            "&longitude=$longitude" +
-                            "&current=temperature_2m,weather_code,is_day" +
-                            "&timezone=auto"
-
-                connection = URL(apiUrl)
-                    .openConnection() as HttpURLConnection
-
-                connection.connectTimeout = 10000
-                connection.readTimeout = 10000
-
-                val response = connection.inputStream
-                    .bufferedReader()
-                    .use { it.readText() }
-
-                val json = JSONObject(response)
-                val current = json.getJSONObject("current")
-
-                val temperature = current
-                    .getDouble("temperature_2m")
-                    .roundToInt()
-
-                val weatherCode = current.getInt("weather_code")
-                val isDay = current.getInt("is_day") == 1
-
-                val description = getWeatherDescription(weatherCode)
-                val icon = getWeatherIcon(weatherCode, isDay)
-
-                lastWeatherAttempt = System.currentTimeMillis()
-
-                runOnUiThread {
-
-                    updateWeatherUI(
-                        "$temperature°",
-                        icon,
-                        description
-                    )
-                }
-
-            } catch (e: Exception) {
-
-                Log.e("BingaTV", "Weather request failed", e)
-
-                runOnUiThread {
-                    updateWeatherUI("--", "☁", "Weather unavailable")
-                }
-
-            } finally {
-                connection?.disconnect()
-            }
-
-        }.start()
-    }
-
-    private fun updateWeatherUI(
-        temperature: String,
-        icon: String,
-        description: String
-    ) {
-
-        findViewById<TextView>(R.id.weatherTemperature)
-            .text = temperature
-
-        findViewById<TextView>(R.id.weatherIcon)
-            .text = icon
-
-        findViewById<TextView>(R.id.weatherDescription)
-            .text = description
-    }
-
-    private fun getWeatherDescription(code: Int): String {
-
-        return when (code) {
-            0 -> "Clear sky"
-            1 -> "Mainly clear"
-            2 -> "Partly cloudy"
-            3 -> "Overcast"
-            45, 48 -> "Foggy"
-            51, 53, 55 -> "Drizzle"
-            56, 57 -> "Freezing drizzle"
-            61, 63, 65 -> "Rain"
-            66, 67 -> "Freezing rain"
-            71, 73, 75 -> "Snowfall"
-            77 -> "Snow grains"
-            80, 81, 82 -> "Rain showers"
-            85, 86 -> "Snow showers"
-            95, 96, 99 -> "Thunderstorm"
-            else -> "Unknown conditions"
-        }
-    }
-
-    private fun getWeatherIcon(
-        code: Int,
-        isDay: Boolean
-    ): String {
-
-        return when (code) {
-            0 -> if (isDay) "☀" else "☾"
-            1, 2 -> if (isDay) "🌤" else "☁"
-            3 -> "☁"
-            45, 48 -> "🌫"
-            51, 53, 55, 56, 57 -> "🌦"
-            61, 63, 65, 66, 67 -> "🌧"
-            71, 73, 75, 77 -> "❄"
-            80, 81, 82, 85, 86 -> "🌧"
-            95, 96, 99 -> "⛈"
-            else -> "☁"
-        }
-    }
-
-
-    private var discoveredApps: List<ResolveInfo> = emptyList()
-    private var showingHome = true
-
-    @RequiresApi(Build.VERSION_CODES.N)
-    override fun onStart() {
-        super.onStart()
-
-        val connectivityManager =
-            getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-        connectivityManager.registerDefaultNetworkCallback(networkCallback)
-    }
-
-    override fun onStop() {
-        super.onStop()
-
-        val connectivityManager =
-            getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-        connectivityManager.unregisterNetworkCallback(networkCallback)
+        updateWeatherInfo(force = false)
     }
 
     private fun dp(value: Int): Int {
         return (value * resources.displayMetrics.density).toInt()
     }
 
+    private fun setupSettingsButton() {
+        settingsButton.setOnClickListener {
+            try {
+                startActivity(Intent(Settings.ACTION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+            } catch (_: Exception) {
+            }
+        }
+
+        settingsButton.setOnFocusChangeListener { v, hasFocus ->
+            if (hasFocus) {
+                v.animate().scaleX(1.30f).scaleY(1.30f).setDuration(150).start()
+            } else {
+                v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(150).start()
+            }
+        }
+
+        settingsButton.setOnKeyListener { _, keyCode, event ->
+            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (llMainDock.isNotEmpty()) {
+                    val targetIndex = lastFocusedDockIndex.coerceIn(0, llMainDock.childCount - 1)
+                    llMainDock.getChildAt(targetIndex)?.requestFocus()
+                    true
+                } else false
+            } else false
+        }
+    }
+
+    private fun setupCalendarWidget() {
+        val calendar = Calendar.getInstance()
+        val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
+
+        val monthFormat = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
+        tvCalendarMonth.text = monthFormat.format(calendar.time).uppercase()
+
+        gridCalendarDays.removeAllViews()
+
+        val calCopy = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
+
+        val firstDayOfWeek = calCopy.get(Calendar.DAY_OF_WEEK)
+        val daysInMonth = calCopy.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val offset = firstDayOfWeek - 1
+        val totalCells = offset + daysInMonth
+
+        val font = try {
+            Typeface.create("google-sans", Typeface.NORMAL)
+        } catch (_: Exception) {
+            try {
+                ResourcesCompat.getFont(this, R.font.google_sans) ?: Typeface.DEFAULT
+            } catch (_: Exception) {
+                Typeface.DEFAULT
+            }
+        }
+
+        for (cell in 0 until totalCells) {
+            val dayNum = cell - offset + 1
+
+            val dayTextView = TextView(this).apply {
+                gravity = Gravity.CENTER
+                textSize = 10f
+                typeface = font
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = dp(18)
+                    columnSpec = GridLayout.spec(cell % 7, 1f)
+                    rowSpec = GridLayout.spec(cell / 7)
+                }
+            }
+
+            if (dayNum > 0) {
+                dayTextView.text = dayNum.toString()
+                if (dayNum == currentDay) {
+                    dayTextView.setBackgroundResource(R.drawable.bg_calendar_today)
+                    dayTextView.setTextColor(Color.parseColor("#0B0F19"))
+                    dayTextView.typeface = Typeface.create(font, Typeface.BOLD)
+                } else {
+                    dayTextView.setTextColor(Color.parseColor("#D0FFFFFF"))
+                }
+            } else {
+                dayTextView.text = ""
+            }
+
+            gridCalendarDays.addView(dayTextView)
+        }
+    }
+
+    private fun setupBackNavigation() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val currentFocusedView = currentFocus
+                if (currentFocusedView != null && isChildOf(currentFocusedView, llMainDock)) {
+                    // Already inside main dock; do not exit the launcher.
+                    return
+                }
+                // Return focus to main dock if focused elsewhere.
+                if (llMainDock.isNotEmpty()) {
+                    val targetIndex = lastFocusedDockIndex.coerceIn(0, llMainDock.childCount - 1)
+                    llMainDock.getChildAt(targetIndex)?.requestFocus()
+                }
+            }
+        })
+    }
+
+    private fun isChildOf(view: View, parent: LinearLayout): Boolean {
+        var current: View? = view
+        while (current != null) {
+            if (current === parent) return true
+            current = current.parent as? View
+        }
+        return false
+    }
+
+    @RequiresApi(Build.VERSION_CODES.N)
+    override fun onStart() {
+        super.onStart()
+        try {
+            val connectivityManager =
+                getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+            connectivityManager.registerDefaultNetworkCallback(networkCallback)
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        try {
+            val connectivityManager =
+                getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+            connectivityManager.unregisterNetworkCallback(networkCallback)
+        } catch (_: Exception) {
+        }
+    }
+
     private fun updateWifiStatus() {
+        try {
+            val connectivityManager =
+                getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = connectivityManager.activeNetwork
+            val capabilities = connectivityManager.getNetworkCapabilities(network)
 
-        val connectivityManager =
-            getSystemService(Context.CONNECTIVITY_SERVICE)
-                    as ConnectivityManager
+            val isWifiConnected = capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+            val hasInternet = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 
-        val network = connectivityManager.activeNetwork
-
-        val capabilities =
-            connectivityManager.getNetworkCapabilities(network)
-
-        val isWifiConnected =
-            capabilities?.hasTransport(
-                NetworkCapabilities.TRANSPORT_WIFI
-            ) == true
-
-        val hasInternet =
-            capabilities?.hasCapability(
-                NetworkCapabilities.NET_CAPABILITY_VALIDATED
-            ) == true
-
-        val wifiIcon = findViewById<ImageView>(R.id.wifiIcon)
-
-        when {
-            !isWifiConnected -> {
-                wifiIcon.setImageResource(R.drawable.ic_wifi)
-                wifiIcon.alpha = 0.3f
-                wifiIcon.contentDescription = "Wi-Fi disconnected"
+            when {
+                !isWifiConnected -> {
+                    wifiIcon.setImageResource(R.drawable.ic_wifi)
+                    wifiIcon.alpha = 0.35f
+                    wifiIcon.contentDescription = getString(R.string.wi_fi_status)
+                }
+                !hasInternet -> {
+                    wifiIcon.setImageResource(R.drawable.ic_wifi_alert)
+                    wifiIcon.alpha = 1.0f
+                    wifiIcon.contentDescription = getString(R.string.wi_fi_status)
+                }
+                else -> {
+                    wifiIcon.setImageResource(R.drawable.ic_wifi)
+                    wifiIcon.alpha = 1.0f
+                    wifiIcon.contentDescription = getString(R.string.wi_fi_status)
+                }
             }
+        } catch (_: Exception) {
+        }
+    }
 
-            !hasInternet -> {
-                wifiIcon.setImageResource(R.drawable.ic_wifi_alert)
-                wifiIcon.alpha = 1f
-                wifiIcon.contentDescription = "Wi-Fi connected, no internet"
-            }
-
-            else -> {
-                wifiIcon.setImageResource(R.drawable.ic_wifi)
-                wifiIcon.alpha = 1f
-                wifiIcon.contentDescription = "Wi-Fi connected"
+    private fun updateWeatherInfo(force: Boolean = false) {
+        weatherFetcher.fetchWeather(force = force) { data ->
+            if (data != null) {
+                tvTemperature.text = data.temperature
+                tvWeatherCondition.text = data.condition
+                tvWeatherLocation.text = data.locationName
+                tvWeatherDetails.text = data.details
+                ivWeatherIcon.setImageResource(data.iconResId)
             }
         }
     }
 
-
-    private val networkCallback = object : NetworkCallback() {
-
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             runOnUiThread {
                 updateWifiStatus()
+                updateWeatherInfo(force = true)
             }
         }
 
         override fun onLost(network: Network) {
-            runOnUiThread {
-                updateWifiStatus()
-            }
+            runOnUiThread { updateWifiStatus() }
         }
 
         override fun onCapabilitiesChanged(
             network: Network,
             networkCapabilities: NetworkCapabilities
         ) {
-            runOnUiThread {
-                updateWifiStatus()
-            }
+            runOnUiThread { updateWifiStatus() }
         }
     }
 
-
     @RequiresApi(Build.VERSION_CODES.N)
     private fun discoverApps() {
-
         val pm = packageManager
 
         val tvIntent = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
         }
-
         val regularIntent = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
@@ -479,155 +329,116 @@ class MainActivity : AppCompatActivity() {
         val tvApps = pm.queryIntentActivities(tvIntent, 0)
         val regularApps = pm.queryIntentActivities(regularIntent, 0)
 
-        val apps = LinkedHashMap<String, ResolveInfo>()
+        val appsMap = LinkedHashMap<String, ResolveInfo>()
 
+        // Prioritize TV Leanback launcher intents first
         tvApps.forEach { app ->
-            apps[app.activityInfo.packageName] = app
+            if (app.activityInfo.packageName != packageName) {
+                appsMap[app.activityInfo.packageName] = app
+            }
         }
-
         regularApps.forEach { app ->
-            apps.putIfAbsent(app.activityInfo.packageName, app)
+            if (app.activityInfo.packageName != packageName) {
+                appsMap.putIfAbsent(app.activityInfo.packageName, app)
+            }
         }
 
-        discoveredApps = apps.values.sortedBy {
+        discoveredApps = appsMap.values.sortedBy {
             it.loadLabel(pm).toString().lowercase()
         }
     }
 
-    private fun showApps(isHome: Boolean) {
+    private fun populateMainDock() {
+        llMainDock.removeAllViews()
 
-        showingHome = isHome
+        val pm = packageManager
 
-        val grid = findViewById<GridLayout>(R.id.appGrid)
-        val homeTab = findViewById<TextView>(R.id.tabHome)
-        val appsTab = findViewById<TextView>(R.id.tabApps)
+        // Separate favorite apps matching keywords
+        val favouriteMatchedApps = discoveredApps.filter { app ->
+            val label = app.loadLabel(pm).toString().lowercase()
+            val pkg = app.activityInfo.packageName.lowercase()
+            favouriteKeywords.any { label.contains(it) || pkg.contains(it) }
+        }.sortedBy { app ->
+            val label = app.loadLabel(pm).toString().lowercase()
+            val pkg = app.activityInfo.packageName.lowercase()
+            favouriteKeywords.indexOfFirst { label.contains(it) || pkg.contains(it) }
+        }.toMutableList()
 
-        // Update active tab.
-        homeTab.isSelected = isHome
-        appsTab.isSelected = !isHome
+        // Combine favorites first, followed by remaining installed apps
+        val remainingApps = discoveredApps.filterNot { favouriteMatchedApps.contains(it) }
+        val orderedApps = favouriteMatchedApps + remainingApps
 
-        homeTab.setTextColor(
-            if (isHome) Color.WHITE else Color.parseColor("#9CA3AF")
-        )
-
-        appsTab.setTextColor(
-            if (!isHome) Color.WHITE else Color.parseColor("#9CA3AF")
-        )
-
-        // Clear the previous collection.
-        grid.removeAllViews()
-
-        // Define favourite app order.
-        val favourites = listOf(
-            "youtube",
-            "netflix",
-            "spotify",
-            "streamflix",
-            "youcine",
-            "playfy"
-        )
-
-        val appsToDisplay = if (isHome) {
-
-            discoveredApps
-                .filter { app ->
-                    val name = app.loadLabel(packageManager)
-                        .toString()
-                        .lowercase()
-
-                    favourites.any { name.contains(it) }
+        orderedApps.forEachIndexed { index, app ->
+            val tile = createTileView(app, index = index)
+            val params = LinearLayout.LayoutParams(
+                dp(128),
+                dp(112)
+            ).apply {
+                if (index < orderedApps.size - 1) {
+                    marginEnd = dp(14)
                 }
-                .sortedBy { app ->
-                    val name = app.loadLabel(packageManager)
-                        .toString()
-                        .lowercase()
-
-                    favourites.indexOfFirst { name.contains(it) }
-                }
-
-        } else {
-            discoveredApps
+            }
+            llMainDock.addView(tile, params)
         }
+    }
 
-        appsToDisplay.forEachIndexed { index, app ->
+    private fun createTileView(app: ResolveInfo, index: Int): View {
+        val pm = packageManager
+        val packageName = app.activityInfo.packageName
+        val labelName = app.loadLabel(pm).toString()
 
-            val packageName = app.activityInfo.packageName
+        val tile = LayoutInflater.from(this).inflate(R.layout.item_app, llMainDock, false)
+        val iconView = tile.findViewById<ImageView>(R.id.appKeylineIcon)
+        val nameView = tile.findViewById<TextView>(R.id.tvAppName)
 
-            val card = LayoutInflater.from(this)
-                .inflate(R.layout.item_app, grid, false)
+        iconView.setImageDrawable(app.loadIcon(pm))
+        nameView.text = labelName
+        tile.contentDescription = labelName
 
-            val icon = card.findViewById<ImageView>(R.id.appIcon)
-            val name = card.findViewById<TextView>(R.id.appName)
-
-            icon.setImageDrawable(app.loadIcon(packageManager))
-            name.text = app.loadLabel(packageManager)
-
-            card.setOnClickListener {
-
-                val launchIntent =
-                    packageManager.getLeanbackLaunchIntentForPackage(packageName)
-                        ?: packageManager.getLaunchIntentForPackage(packageName)
-
+        tile.setOnClickListener {
+            try {
+                val launchIntent = pm.getLeanbackLaunchIntentForPackage(packageName)
+                    ?: pm.getLaunchIntentForPackage(packageName)
                 if (launchIntent != null) {
+                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     startActivity(launchIntent)
                 }
+            } catch (_: Exception) {
             }
-
-            // Custom D-pad navigation.
-            card.setOnKeyListener { _, keyCode, event ->
-
-                if (event.action != KeyEvent.ACTION_DOWN) {
-                    return@setOnKeyListener false
-                }
-
-                when (keyCode) {
-
-                    KeyEvent.KEYCODE_DPAD_LEFT -> {
-
-                        if (isHome && index % 3 == 0) {
-
-                            showApps(false)
-                            appsTab.requestFocus()
-
-                            true
-                        } else {
-                            false
-                        }
-                    }
-
-                    KeyEvent.KEYCODE_DPAD_UP -> {
-
-                        if (index < 3) {
-
-                            if (isHome) {
-                                homeTab.requestFocus()
-                            } else {
-                                appsTab.requestFocus()
-                            }
-
-                            true
-                        } else {
-                            false
-                        }
-                    }
-
-                    else -> false
-                }
-            }
-
-            val params = GridLayout.LayoutParams().apply {
-                width = 0
-                height = dp(112)
-                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                setMargins(dp(8), dp(8), dp(8), dp(8))
-            }
-
-            grid.addView(card, params)
         }
 
-        // Focus the first app when the collection is displayed.
-        if (grid.childCount > 0) {
-            grid.getChildAt(0).requestFocus()
+        tile.setOnFocusChangeListener { v, hasFocus ->
+            if (hasFocus) {
+                v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(150).start()
+                v.elevation = dp(8).toFloat()
+
+                lastFocusedDockIndex = index
+                svMainDock.post {
+                    val scrollX = v.left - (svMainDock.width - v.width) / 2
+                    svMainDock.smoothScrollTo(scrollX.coerceAtLeast(0), 0)
+                }
+            } else {
+                v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(150).start()
+                v.elevation = dp(2).toFloat()
+            }
         }
+
+        tile.setOnKeyListener { _, keyCode, event ->
+            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    settingsButton.requestFocus()
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    // Pushed down to bottom; consume or stay in dock
+                    true
+                }
+                else -> false
+            }
+        }
+
+        return tile
     }
 }

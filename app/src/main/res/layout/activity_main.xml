@@ -6,212 +6,285 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/launcher_wallpaper"
+    android:background="@drawable/bg_launcher"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     tools:context=".MainActivity">
 
-    <LinearLayout
+    <!-- Top Status Area (Upper-Left: Settings & Wi-Fi; Upper-Right: Time) -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/topStatusArea"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="32dp">
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="48dp"
+        android:paddingTop="28dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Top bar -->
+        <!-- Upper-Left: Settings Icon (No background circle) & Wi-Fi indicator -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:id="@+id/llTopLeft"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
 
-            <!-- Wi-Fi status -->
-            <ImageView
-                android:id="@+id/wifiIcon"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:src="@drawable/ic_wifi"
-                android:contentDescription="@string/wi_fi_status" />
-
-            <!-- Left separator -->
-            <View
-                android:layout_width="1dp"
-                android:layout_height="28dp"
-                android:layout_marginHorizontal="20dp"
-                android:background="#55FFFFFF" />
-
-            <!-- Home tab -->
-            <TextView
-                android:id="@+id/tabHome"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_tab_selector"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="20dp"
-                android:paddingVertical="10dp"
-                android:text="Home"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <!-- Apps tab -->
-            <TextView
-                android:id="@+id/tabApps"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_tab_selector"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="20dp"
-                android:paddingVertical="10dp"
-                android:text="Apps"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <!-- Flexible space -->
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <!-- Clock -->
-            <TextClock
-                android:id="@+id/tvClock"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:format12Hour="h:mm"
-                android:format24Hour="HH:mm"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <!-- Date -->
-            <TextClock
-                android:id="@+id/tvDate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:format12Hour="EEEE, MMM d"
-                android:format24Hour="EEEE, MMM d"
-                android:textColor="#9CA3AF"
-                android:textSize="13sp" />
-
-            <!-- Weather -->
-            <LinearLayout
-                android:id="@+id/weatherContainer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="20dp"
-                android:padding="6dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:contentDescription="Weather. Select to enable local weather">
-
-                <TextView
-                    android:id="@+id/weatherIcon"
-                    android:layout_width="36dp"
-                    android:layout_height="wrap_content"
-                    android:text="--"
-                    android:textSize="25sp"
-                    android:gravity="center"
-                    android:textColor="#FFFFFF" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginStart="6dp">
-
-                    <TextView
-                        android:id="@+id/weatherTemperature"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="--°"
-                        android:textColor="#FFFFFF"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/weatherDescription"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Tap for weather"
-                        android:textColor="#A8A8B8"
-                        android:textSize="11sp"
-                        android:maxLines="1" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-            <!-- Right separator -->
-            <View
-                android:layout_width="1dp"
-                android:layout_height="28dp"
-                android:layout_marginHorizontal="20dp"
-                android:background="#55FFFFFF" />
-
-            <!-- Settings -->
             <ImageButton
                 android:id="@+id/settingsButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_settings_button"
                 android:src="@drawable/ic_settings"
                 android:contentDescription="@string/open_settings"
-                android:padding="12dp"
+                android:padding="2dp"
                 android:scaleType="fitCenter"
                 android:focusable="true"
                 android:clickable="true"
                 app:tint="#FFFFFF" />
 
+            <ImageView
+                android:id="@+id/wifiIcon"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_marginStart="16dp"
+                android:src="@drawable/ic_wifi"
+                android:contentDescription="@string/wi_fi_status"
+                app:tint="#FFFFFF" />
+
         </LinearLayout>
 
-        <!-- Favorites heading -->
+        <!-- Upper-Right: Digital Time -->
         <LinearLayout
-            android:id="@+id/favoritesHeader"
-            android:layout_width="match_parent"
+            android:id="@+id/llTopRight"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:orientation="vertical">
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#35FFFFFF" />
-
-            <TextView
-                android:id="@+id/favoritesTitle"
+            <TextClock
+                android:id="@+id/tvClock"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="@string/favorites"
+                android:format12Hour="h:mm a"
+                android:format24Hour="HH:mm"
+                android:fontFamily="google-sans"
                 android:textColor="#FFFFFF"
                 android:textSize="22sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:shadowColor="#B0000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="4" />
 
         </LinearLayout>
 
-        <!-- Scrollable application grid -->
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginTop="24dp"
-            android:fillViewport="false"
-            android:scrollbars="none">
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <GridLayout
-                android:id="@+id/appGrid"
+    <!-- Main Widgets Row (Clock & Weather on Left, Calendar Grid on Right) -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/widgetsRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:paddingHorizontal="48dp"
+        app:layout_constraintTop_toBottomOf="@id/topStatusArea"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <!-- Left Widgets: Analog Clock & Weather Card -->
+        <LinearLayout
+            android:id="@+id/llLeftWidgets"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <!-- Custom Analog Clock -->
+            <com.binga.bingatv.AnalogClockView
+                android:id="@+id/analogClock"
+                android:layout_width="175dp"
+                android:layout_height="175dp" />
+
+            <!-- Dark Weather Card (rounded-md / 10dp radius) -->
+            <LinearLayout
+                android:id="@+id/weatherCard"
+                android:layout_width="wrap_content"
+                android:layout_height="175dp"
+                android:layout_marginStart="20dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_weather_card"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="16dp">
+
+                <ImageView
+                    android:id="@+id/ivWeatherIcon"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:src="@drawable/ic_weather_partly_cloudy"
+                    android:contentDescription="@string/weather_icon"
+                    android:scaleType="fitCenter" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvTemperature"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/default_temperature"
+                        android:fontFamily="google-sans"
+                        android:textColor="#FFFFFF"
+                        android:textSize="32sp"
+                        android:textStyle="bold"
+                        android:shadowColor="#80000000"
+                        android:shadowDx="0"
+                        android:shadowDy="1"
+                        android:shadowRadius="3" />
+
+                    <TextView
+                        android:id="@+id/tvWeatherCondition"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/default_weather_condition"
+                        android:fontFamily="google-sans"
+                        android:textColor="#D0E2FE"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvWeatherLocation"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/default_weather_location"
+                        android:fontFamily="google-sans"
+                        android:textColor="#A0FFFFFF"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvWeatherDetails"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/default_weather_details"
+                        android:fontFamily="google-sans"
+                        android:textColor="#80FFFFFF"
+                        android:textSize="11sp" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Right Widget: Elegant Month Calendar Grid -->
+        <LinearLayout
+            android:id="@+id/calendarCard"
+            android:layout_width="240dp"
+            android:layout_height="175dp"
+            android:orientation="vertical"
+            android:background="@drawable/bg_calendar_card"
+            android:padding="14dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <!-- Month & Year Title -->
+            <TextView
+                android:id="@+id/tvCalendarMonth"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:columnCount="3"
+                android:gravity="center"
+                android:text="@string/default_calendar_month"
+                android:fontFamily="google-sans"
+                android:textColor="#00E5FF"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.08"
+                android:layout_marginBottom="8dp" />
+
+            <!-- Day of Week Headers -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="6dp">
+
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/day_s" android:fontFamily="google-sans" android:textColor="#70FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/day_m" android:fontFamily="google-sans" android:textColor="#70FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/day_t" android:fontFamily="google-sans" android:textColor="#70FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/day_w" android:fontFamily="google-sans" android:textColor="#70FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/day_t" android:fontFamily="google-sans" android:textColor="#70FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/day_f" android:fontFamily="google-sans" android:textColor="#70FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/day_s" android:fontFamily="google-sans" android:textColor="#70FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <!-- Days Grid -->
+            <GridLayout
+                android:id="@+id/gridCalendarDays"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:columnCount="7"
                 android:useDefaultMargins="false" />
 
-        </ScrollView>
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Main Floating Application Dock (Bounded width with margin to avoid touching TV ends) -->
+    <LinearLayout
+        android:id="@+id/mainDockContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:background="@drawable/bg_main_dock"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="18dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:layout_marginBottom="36dp"
+        android:layout_marginHorizontal="64dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <HorizontalScrollView
+            android:id="@+id/svMainDock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:overScrollMode="never"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:fillViewport="false">
+
+            <LinearLayout
+                android:id="@+id/llMainDock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false" />
+
+        </HorizontalScrollView>
 
     </LinearLayout>
 

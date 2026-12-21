@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Cloud -->
+    <path
+        android:fillColor="#ECEFF1"
+        android:pathData="M44,40H22C17.6,40 14,36.4 14,32C14,28.1 16.8,24.8 20.6,24.1C22,19.4 26.3,16 31.3,16C36.9,16 41.6,20.1 42.4,25.6C45.5,26.2 48,28.9 48,32.2C48,36.5 44.5,40 40.2,40L44,40Z" />
+
+    <!-- Rain Drops -->
+    <path
+        android:fillColor="#29B6F6"
+        android:pathData="M22,46L19,54M32,46L29,54M42,46L39,54"
+        android:strokeColor="#0288D1"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+
+</vector>

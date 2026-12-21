@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Sun rays & core -->
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M24,24m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0" />
+
+    <!-- Sun Ray accents -->
+    <path
+        android:fillColor="#FFCA28"
+        android:pathData="M24,7L24,1L24,7z M24,41L24,47L24,41z M7,24L1,24L7,24z M41,24L47,24L41,24z M12,12L7.8,7.8L12,12z M36,36L40.2,40.2L36,36z M12,36L7.8,40.2L12,36z M36,12L40.2,7.8L36,12z"
+        android:strokeColor="#FFC107"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+
+    <!-- Soft Cloud Overlay -->
+    <path
+        android:fillColor="#E0F7FA"
+        android:pathData="M44,48C37.4,48 32,42.6 32,36C32,35.4 32.1,34.8 32.2,34.2C30.9,34.7 29.5,35 28,35C22.5,35 18,30.5 18,25C18,24.1 18.1,23.3 18.4,22.4C14.7,23.8 12,27.4 12,31.6C12,36.8 16.2,41 21.4,41L44,41C47.9,41 51,37.9 51,34C51,30.1 47.9,27 44,27C43.6,27 43.1,27 42.7,27.1C41.8,22.5 37.8,19 33,19C29.7,19 26.8,20.7 25.1,23.3C26,24.1 26.7,25 27.2,26.1C30.2,25.4 33.4,26.3 35.6,28.5C38,30.9 38.6,34.4 37.3,37.3C39.2,36.5 41.5,36.5 43.4,37.5C44,37.8 44.5,38.2 45,38.6C46.8,40.2 47.7,42.6 47.4,45C46.6,46.8 45.4,47.6 44,48Z"
+        android:alpha="0.95" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,48H24C19.6,48 16,44.4 16,40C16,36.1 18.8,32.8 22.6,32.1C24,27.4 28.3,24 33.3,24C38.9,24 43.6,28.1 44.4,33.6C47.5,34.2 50,36.9 50,40.2C50,44.5 46.5,48 42.2,48L44,48Z" />
+
+</vector>
